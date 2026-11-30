@@ -752,7 +752,7 @@ let curStory=STORY,storyEndCb=null;
 function storyShow(){const [who,line,img,scene]=curStory[storyI];if(scene)document.querySelector('#story .chap').textContent=scene;const w=$('storyWho'),l=$('storyLine'),im=$('storyImg');
  w.textContent=who||'';w.className='who'+(who?'':' nar');w.style.visibility=who?'visible':'hidden';l.textContent=line;l.className='line'+(who?'':' nar');
  if(img){im.src=ART[img];im.style.opacity=1}else im.style.opacity=0;$('storyCnt').textContent=(storyI+1)+' / '+curStory.length}
-function storyStart(lines,chap,cb){curStory=lines||STORY;storyEndCb=cb||null;document.querySelector('#story .chap').textContent=chap||'프롤로그 · F급 게이트';storyI=0;$('story').style.display='flex';storyShow()}
+function storyStart(lines,chap,cb){curStory=lines||STORY;storyEndCb=cb||null;document.querySelector('#story .chap').textContent=chap||'프롤로그 · F급 게이트';storyI=0;$('storySkip').style.display=curStory===STORY?'none':'';$('story').style.display='flex';storyShow()}
 function storyEnd(){storyI=-1;$('story').style.display='none';if(curStory===STORY)S.story=1;save();const cb=storyEndCb;storyEndCb=null;if(cb)cb()}
 $('story').addEventListener('click',e=>{if(e.target.id==='storySkip')return;storyI++;if(storyI>=curStory.length)storyEnd();else storyShow()});
 $('storySkip').addEventListener('click',e=>{e.stopPropagation();storyEnd()});
