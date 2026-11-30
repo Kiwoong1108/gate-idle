@@ -831,8 +831,7 @@ var splashOn=true;
    // 별 반짝임
    const tw=(t0s,p)=>{const q=cl((s-t0s)/.9);return Math.sin(q*Math.PI)};
    flare(x+dw*.51,y+dh*.5,dw*.16,tw(2.2));flare(x+dw*.502,y+dh*.03,dw*.22,tw(2.5));flare(x+dw*.502,y+dh*.97,dw*.18,tw(2.75));
-   // 글자
-   const tk=ease(cl((s-2.4)/.8));if(tk>0){g.globalAlpha=tk*.9;g.textAlign='center';g.textBaseline='middle';const fs=Math.max(11,lw*.055);g.font=`700 ${fs}px "Noto Sans KR",system-ui,sans-serif`;if('letterSpacing' in g)g.letterSpacing=(fs*.8)+'px';g.fillStyle='#d4d4d8';g.fillText('KIWOONG GAMES',w/2+fs*.4,y+dh+fs*2.2);if('letterSpacing' in g)g.letterSpacing='0px';g.globalAlpha=1}}
+}
   if(s<T)requestAnimationFrame(frame);else end()}
  function end(){sp.classList.add('out');setTimeout(()=>{sp.style.display='none';splashOn=false;if(!S.story)storyStart(null,null,()=>{if(!S.uiTour)startTour()})},600)}
  requestAnimationFrame(frame)})();
