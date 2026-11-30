@@ -719,7 +719,7 @@ const REMARK=['족장 처치. 박 계장님은 여전히 예산이 없다고 함
 function bossFirstKill(zi,gold){if(SIM||S.reports[zi])return;const party=deployed().map(h=>h.name);
  S.reports[zi]={floor:S.floor,t:Math.round(gameT-floorStart),party,gold,run:S.regress+1};save();receipt=zi;showReceipt(zi)}
 function receiptHTML(zi){const r=S.reports[zi],z=ZONES[zi];if(!r)return '';const mm=Math.floor(r.t/60),ss=String(r.t%60).padStart(2,'0');
- return `<div class="rc-paper"><div class="rc-h">개똥동 주민센터<br><small>게이트 관리 업무 보고서</small></div><div class="rc-hr"></div>
+ return `<div class="rc-paper"><div class="rc-h">00동 주민센터<br><small>게이트 관리 업무 보고서</small></div><div class="rc-hr"></div>
  <div class="rc-r"><span>회차</span><span>${r.run}회차</span></div><div class="rc-r"><span>층</span><span>${r.floor}층</span></div>
  <div class="rc-r"><span>처치</span><span>${z.boss}</span></div><div class="rc-r"><span>소요 시간</span><span>${mm}:${ss}</span></div>
  <div class="rc-r"><span>투입 인원</span><span>${r.party.join(', ')}</span></div><div class="rc-hr"></div>
@@ -728,23 +728,28 @@ function receiptHTML(zi){const r=S.reports[zi],z=ZONES[zi];if(!r)return '';const
 function showReceipt(zi){$('rcptIn').innerHTML=receiptHTML(zi)+'<button class="btn" id="rcptOk">확인</button>';$('rcpt').style.display='flex'}
 /* ===== 프롤로그 ===== */
 const STORY=[
- [null,'어느 날, 동네 공터에 F급 게이트가 열렸다.'],
- [null,'협회의 답변은 한 줄이었다.\n"F급은 우선순위가 낮습니다."'],
- [null,'그렇게 3주. 게이트는 아직도 공터에 있다.'],
- ['박 계장','윤하 씨, 그 게이트 말이야. 우리 동 관할이래.'],
- ['윤하','…네? 저 9급인데요.'],
- ['박 계장','그러니까 윤하 씨가 하는 거지.\n아, 예산은 없어.'],
- ['윤하','예산이 없는데 모험가를 어떻게 고용해요?'],
- ['박 계장','공짜로 하겠다는 친구가 하나 있더라고.'],
+ [null,'3주 전, 00동 놀이터 옆 공터에 게이트가 열렸다.',null,'프롤로그 · #1 공터'],
+ [null,'등급은 F. 협회의 답변은 한 줄이었다.\n"F급은 우선순위가 낮습니다. 관할 지자체에서 처리 바랍니다."'],
+ [null,'그렇게 게이트는 동네 주민센터로 넘어왔다.'],
+ ['박 계장','윤하 씨, 공터 게이트 말이야.\n그거 윤하 씨 담당이야.',null,'프롤로그 · #2 주민센터'],
+ ['윤하','…저 9급인데요.\n발령 받은 지 두 달 됐어요.'],
+ ['박 계장','그러니까 경험 쌓기 딱 좋지.\n아, 예산은 없어.'],
+ ['윤하','예산 없이 어떻게 사람을 써요?'],
+ ['박 계장','규정 찾아봤어. 게이트 안에서 처리한 몬스터 몫은 동 예산으로 집행 가능.\n잡는 만큼 쓰면 돼.'],
+ ['윤하','(…결국 벌어서 쓰라는 거구나.)'],
+ [null,'공고를 올린 지 하루. 지원자는 단 한 명이었다.',null,'프롤로그 · #3 지원자'],
  ['도현','안녕하세요! F급 전사 도현입니다!\n경력은… 오늘부터 쌓을 예정입니다!','h0'],
- ['윤하','(공짜인 데는 이유가 있구나…)'],
- ['도현','게이트 안이 100층이라면서요?\n그 정도면 금방이죠!','h0'],
- ['박 계장','잡은 몬스터 몫은 예산으로 잡아 줄게.\n그걸로 장비도 사고, 사람도 더 뽑고.'],
- [null,'윤하는 아직 모른다.\n이 길을 몇 번이나 처음부터 다시 걷게 될지.'],
- ['박 계장','자, 결재 났어. 출발!']];
+ ['윤하','보수는 몬스터 잡은 만큼이에요.\n그래도 괜찮아요?'],
+ ['도현','괜찮아요! 등급 심사에서 세 번 떨어졌거든요.\n실적이 필요해요.','h0'],
+ [null,'그날 밤, 윤하는 책상 서랍에서 처음 보는 결재 서류를 발견했다.',null,'프롤로그 · #4 서랍 속 서류'],
+ [null,'제목은 "작전 초기화".\n결재란에는 이미 윤하의 도장이 찍혀 있었다.'],
+ ['윤하','…이런 서류를 내가 만든 적이 있었나?'],
+ ['도현','안이 100층이라면서요?\n그 정도면 금방이죠!','h0','프롤로그 · #5 게이트 앞'],
+ ['윤하','(이상하다. 저 말을 어디서 들어본 것 같은데.)'],
+ ['박 계장','자, 결재 났어.\n다치지 말고, 영수증 챙기고. 출발!']];
 let storyI=-1;
 let curStory=STORY,storyEndCb=null;
-function storyShow(){const [who,line,img]=curStory[storyI];const w=$('storyWho'),l=$('storyLine'),im=$('storyImg');
+function storyShow(){const [who,line,img,scene]=curStory[storyI];if(scene)document.querySelector('#story .chap').textContent=scene;const w=$('storyWho'),l=$('storyLine'),im=$('storyImg');
  w.textContent=who||'';w.className='who'+(who?'':' nar');w.style.visibility=who?'visible':'hidden';l.textContent=line;l.className='line'+(who?'':' nar');
  if(img){im.src=ART[img];im.style.opacity=1}else im.style.opacity=0;$('storyCnt').textContent=(storyI+1)+' / '+curStory.length}
 function storyStart(lines,chap,cb){curStory=lines||STORY;storyEndCb=cb||null;document.querySelector('#story .chap').textContent=chap||'프롤로그 · F급 게이트';storyI=0;$('story').style.display='flex';storyShow()}
