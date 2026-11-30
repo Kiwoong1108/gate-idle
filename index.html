@@ -758,6 +758,10 @@ function storyStart(lines,chap,cb){curStory=lines||STORY;storyEndCb=cb||null;doc
 function storyEnd(){storyI=-1;$('story').style.display='none';if(curStory===STORY)S.story=1;save();const cb=storyEndCb;storyEndCb=null;if(cb)cb()}
 $('story').addEventListener('click',e=>{if(e.target.id==='storySkip')return;storyI++;if(storyI>=curStory.length)storyEnd();else storyShow()});
 $('storySkip').addEventListener('click',e=>{e.stopPropagation();storyEnd()});
+addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const tg=e.target;if(tg&&(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'))return;
+ if(splashOn){e.preventDefault();return}
+ if(storyI>=0){e.preventDefault();if(e.repeat)return;storyI++;if(storyI>=curStory.length)storyEnd();else storyShow();return}
+ if(spot){e.preventDefault();if(e.repeat)return;$('spotOk').click()}});
 /* ===== 새 기능 안내(스포트라이트) ===== */
 const tabStep=(tb,text)=>({sel:'[data-tab="'+tb+'"]',text,skip:()=>tab===tb});
 const viewStep=(v,text)=>({sel:'#upSeg [data-v="'+v+'"]',text,skip:()=>upView===v});
