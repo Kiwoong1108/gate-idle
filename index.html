@@ -149,6 +149,8 @@ textarea{width:100%;height:70px;background:#0b1020;color:var(--ink);border:1px s
 .rc-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;font-size:12px;color:#6b6457}
 .rc-st{width:44px;height:44px;border:2.5px solid #dc2626;border-radius:50%;color:#dc2626;display:grid;place-items:center;text-align:center;font-weight:900;font-size:11px;line-height:1.1;transform:rotate(-14deg);font-family:inherit}
 .rc-bar{text-align:center;letter-spacing:1px;margin-top:10px;color:#3f3a33;font-weight:900;transform:scaleY(1.8)}
+#splash{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+#splash.out{opacity:0;pointer-events:none}#splashCv{width:100%;height:100%;display:block}
 #mpop{position:absolute;inset:0;z-index:45;background:#0009;display:none;align-items:center;justify-content:center;padding:20px}
 #mpop .pb{width:100%;max-width:330px;background:#111827;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 10px 30px #000b}
 #mpop .ph{display:flex;align-items:center;gap:12px;margin-bottom:12px}#mpop .ph .pi{width:64px;height:64px;flex:none;background:#0e1424;border-radius:10px;display:grid;place-items:center}
@@ -182,7 +184,7 @@ textarea{width:100%;height:70px;background:#0b1020;color:var(--ink);border:1px s
     <button data-tab="set">설정<span class="rd"></span></button>
   </div>
   <div id="modal"><div class="box"><h2 id="mT"></h2><p id="mB"></p><div class="row" id="mBtns"></div></div></div>
-  <div id="finger"></div><div id="rcpt"><div id="rcptIn"></div></div><div id="mpop"><div class="pb" id="mpopB"></div></div><div id="ghost"><img alt=""></div><div id="spotBlock"></div><div id="spotHole"></div><div id="spotTip"><div class="t"></div><div class="b"></div><div class="r"><span class="h"></span><span><button id="spotSkip" class="ssk">건너뛰기</button><button id="spotOk">확인</button></span></div></div>
+  <div id="finger"></div><div id="splash"><canvas id="splashCv"></canvas></div><div id="rcpt"><div id="rcptIn"></div></div><div id="mpop"><div class="pb" id="mpopB"></div></div><div id="ghost"><img alt=""></div><div id="spotBlock"></div><div id="spotHole"></div><div id="spotTip"><div class="t"></div><div class="b"></div><div class="r"><span class="h"></span><span><button id="spotSkip" class="ssk">건너뛰기</button><button id="spotOk">확인</button></span></div></div>
   <div id="story"><div class="chap">프롤로그 · F급 게이트</div><button class="skip" id="storySkip">건너뛰기</button><div class="cast"><img id="storyImg" alt=""></div><div class="box"><div class="who" id="storyWho"></div><div class="line" id="storyLine"></div><div class="ft"><span id="storyCnt"></span><span>화면을 눌러 계속 ▶</span></div></div></div><div id="tutTip"></div>
   <div id="debug">
     <button data-dbg="gold">골드 ×1000</button>
@@ -786,7 +788,7 @@ const UI_TOUR={id:'uitour',title:'화면 안내',tour:true,steps:[
  {sel:'[data-tab="heroes"]',text:'이제 도현의 호봉을 올리면서 시작해 봐요!'}]};
 function startTour(){S.uiTour=1;save();spot={it:UI_TOUR,i:0};spotStep()}
 let spot=null;
-const paused=()=>storyI>=0||!!spot||receipt!=null;
+const paused=()=>splashOn||storyI>=0||!!spot||receipt!=null;
 function initSeen(){if(!S.seen)S.seen={};if(S.seen._init)return;S.seen._init=1;if(S.story)for(const it of INTROS)if(it.cond())S.seen[it.id]=1}
 function checkIntro(){if(spot||storyI>=0||receipt!=null||$('modal').classList.contains('on'))return;if(S.guide===false)return;if(S.tut!==9&&S.tut!==2)return;
  for(const it of INTROS)if(!S.seen[it.id]&&(S.tut===9||it.early)&&it.cond()){S.seen[it.id]=1;spot={it,i:0};spotStep();return}}
@@ -807,7 +809,33 @@ $('spotBlock').addEventListener('click',e=>{const el=spotEl();if(!el)return;cons
  if(e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6){const last=spot.i===spot.it.steps.length-1;if(!spot.it.tour&&!spot.it.steps[spot.i].noClick)el.click();if(last)spotClose();else spotNext()}});
 $('spotOk').addEventListener('click',e=>{e.stopPropagation();const last=spot.i===spot.it.steps.length-1;if(last)spotClose();else{const el=spotEl();if(el&&!spot.it.tour&&!spot.it.steps[spot.i].noClick)el.click();spotNext()}});
 $('spotSkip').addEventListener('click',e=>{e.stopPropagation();const hb=document.querySelector('[data-tab="heroes"]');if(hb)hb.click();spotClose()});
-initSeen();if(!S.story)storyStart(null,null,()=>{if(!S.uiTour)startTour()});
+initSeen();
+/* ===== 오프닝 로고 ===== */
+var splashOn=true;
+(function(){const sp=$('splash'),c=$('splashCv'),g=c.getContext('2d');let w,h,dpr;
+ function fit(){dpr=Math.min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0)}fit();addEventListener('resize',fit);
+ const G=['....XXXXX....','..XXOOOOOXX..','.XOOPPPPPOOX.','.XOPPLLLPPOX.','XOPPLLWLLPPOX','XOPLLWWWLLPOX','XOPLWWWWWLPOX','XOPLLWWWLLPOX','XOPPLLWLLPPOX','XOPPLLLLLPPOX','XOPPPLLLPPPOX','XOOPPPPPPPOOX','XXXXXXXXXXXXX'];
+ const COL={X:'#3b2a63',O:'#6d4bc4',P:'#8b5cf6',L:'#c4b5fd',W:'#ffffff'};
+ const px=[];G.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')px.push({x,y,ch,sx:(Math.random()-.5)*2,sy:(Math.random()-.5)*2,d:Math.random()*.5})}));
+ const T=4.2,t0=performance.now();const ease=k=>1-Math.pow(1-k,3);
+ function frame(now){const s=(now-t0)/1000;g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const cell=Math.max(6,Math.min(w*.034,h*.022)),gw=13*cell,ox=w/2-gw/2,oy=h*.40-gw/2;
+  // 픽셀 모이기 (0.3~1.6초)
+  for(const p of px){const k=Math.min(1,Math.max(0,(s-.3-p.d)/1.0)),e=ease(k);if(k<=0)continue;
+   const tx=ox+p.x*cell,ty=oy+p.y*cell,x=tx+p.sx*w*.6*(1-e),y=ty+p.sy*h*.6*(1-e);g.globalAlpha=Math.min(1,k*1.5);g.fillStyle=COL[p.ch];g.fillRect(x,y,cell+.5,cell+.5)}
+  g.globalAlpha=1;
+  // 문 안쪽 빛 맥동 + 빛줄기
+  if(s>1.6){const k=Math.min(1,(s-1.6)/.6),cx=ox+gw/2,cy=oy+gw*.48;const rg=g.createRadialGradient(cx,cy,0,cx,cy,gw*1.1);rg.addColorStop(0,`rgba(196,181,253,${.55*k})`);rg.addColorStop(1,'rgba(139,92,246,0)');g.fillStyle=rg;g.fillRect(cx-gw*1.2,cy-gw*1.2,gw*2.4,gw*2.4);
+   const sw=Math.min(1,Math.max(0,(s-1.7)/.7));if(sw>0&&sw<1){g.save();g.beginPath();g.rect(ox,oy,gw,gw);g.clip();const sx=ox-gw*.5+sw*gw*2;const lg=g.createLinearGradient(sx-gw*.25,0,sx+gw*.25,0);lg.addColorStop(0,'rgba(255,255,255,0)');lg.addColorStop(.5,'rgba(255,255,255,.75)');lg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=lg;g.fillRect(ox,oy,gw,gw);g.restore()}}
+  // 반짝이 (2.0~)
+  if(s>2.0){for(let i=0;i<10;i++){const a=i/10*Math.PI*2+s*.6,r=gw*(.85+.08*Math.sin(s*3+i));const k=(Math.sin(s*5+i*1.7)+1)/2;g.globalAlpha=k*Math.min(1,(s-2)/.4);g.fillStyle='#e9d5ff';const x=ox+gw/2+Math.cos(a)*r,y=oy+gw*.48+Math.sin(a)*r*.75;g.fillRect(x-1.5,y-1.5,3,3)}g.globalAlpha=1}
+  // 글자 (2.1~)
+  if(s>2.1){const k=ease(Math.min(1,(s-2.1)/.7));g.globalAlpha=k;g.textAlign='center';g.textBaseline='middle';const fs=Math.max(22,Math.min(w,h)*.075);
+   g.font=`900 ${fs}px "Noto Sans KR",system-ui,sans-serif`;if('letterSpacing' in g)g.letterSpacing=(fs*(.5-.32*k))+'px';g.fillStyle='#f5f3ff';g.shadowColor='#8b5cf6';g.shadowBlur=18*k;g.fillText('KIWOONG',w/2,oy+gw+fs*1.1);g.shadowBlur=0;
+   g.font=`700 ${fs*.32}px "Noto Sans KR",system-ui,sans-serif`;if('letterSpacing' in g)g.letterSpacing=(fs*.32*.9)+'px';g.fillStyle='#a78bfa';g.fillText('G A M E S',w/2,oy+gw+fs*1.95);if('letterSpacing' in g)g.letterSpacing='0px';g.globalAlpha=1}
+  if(s<T)requestAnimationFrame(frame);else end()}
+ function end(){sp.classList.add('out');setTimeout(()=>{sp.style.display='none';splashOn=false;if(!S.story)storyStart(null,null,()=>{if(!S.uiTour)startTour()})},600)}
+ requestAnimationFrame(frame)})();
 const BAKKEY=KEY+'_tutbak';let tutSand=false;
 function tutBtnUI(){const b=$('tutBtn');b.textContent=tutSand?'튜토리얼 끝내기':'튜토리얼';b.classList.toggle('on',tutSand)}
 function tutStart(){try{localStorage.setItem(BAKKEY,JSON.stringify(S))}catch(e){}const keep={sound:S.sound,vol:S.vol,popups:S.popups};S=Object.assign(fresh(),keep);tutSand=true;rt={};chest=null;save();startFloor();built='';const hb=document.querySelector('[data-tab="heroes"]');if(hb)hb.click();else renderPanel();tutBtnUI();if(spot)spotClose();S.uiTour=0;initSeen();storyStart(null,null,()=>{if(!S.uiTour)startTour()})}
