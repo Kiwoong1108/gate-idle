@@ -367,12 +367,12 @@ function alive(){return mons.filter(m=>!m.dead&&m.delay<=0)}
 function front(){let best=null;for(const m of alive())if(!best||m.x<best.x)best=m;return best}
 
 function hit(m,dmg,o={}){if(!m||m.dead)return;if(m.invul>0){popup(m,'무적','#a5b4fc');return}
- let regD=0;
- if(o.hero){if(m.boss&&awOn('kai'))dmg*=1.5;
+ let regD=0,soiX=0;
+ if(o.hero){if(m.boss&&awOn('kai'))dmg*=1.5;if(awOn('soi'))soiX=dmg*.5;
   if(o.rg){regD=dmg;dmg=0}else if(awOn('reg')){regD=dmg*.25*(1+.015*S.regress);dmg*=.75}
-  if(m.boss&&m.bp==='armor'&&dmg>0){const mg=o.mag?1:awOn('soi')?.5:0;dmg=dmg*mg+dmg*(1-mg)*.5}}
+  if(m.boss&&m.bp==='armor'&&dmg>0&&!o.mag)dmg*=.5}
  else if(m.boss&&m.bp==='armor'&&!o.mag&&!o.tap)dmg*=.5;
- m.hp-=dmg+regD;m.hitT=.12;if(S.popups){if(dmg>0)popup(m,fmt(dmg),o.crit?'#fde047':o.spirit?'#5eead4':o.tap?'#fff':o.mag||(o.hero&&awOn('soi'))?'#c4b5fd':'#e2e8f0',o.crit);if(regD>0)popup(m,fmt(regD),'#a855f7',true)}
+ m.hp-=dmg+regD+soiX;m.hitT=.12;if(S.popups){if(dmg>0)popup(m,fmt(dmg),o.crit?'#fde047':o.spirit?'#5eead4':o.tap?'#fff':o.mag?'#c4b5fd':'#e2e8f0',o.crit);if(regD>0)popup(m,fmt(regD),'#a855f7',true);if(soiX>0)popup(m,fmt(soiX),'#c4b5fd')}
  if(m.boss&&m.bp==='dive'&&!m.dived&&m.hp<=m.max*.3&&m.hp>0){m.dived=true;m.invul=2;toast('악어왕이 물속으로 잠수!')}
  if(m.boss&&m.bp==='enrage'&&!m.enraged&&m.hp<=m.max*.3&&m.hp>0){m.enraged=true;m.atk*=2;toast('화염 거인이 분노했다!')}
  if(m.hp<=0){m.dead=true;if(!m.clone&&!m.summon2){const zi=ZONES.indexOf(zoneOf(S.floor)),key=m.boss?'z'+zi+'b':'z'+zi+'m'+(m.t||0);S.kills[key]=(S.kills[key]||0)+1}m.deadAt=performance.now();addGold(m.gold);if(S.popups)popup(m,'+'+fmt(m.gold)+' G','#fbbf24');
@@ -556,7 +556,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ---------- 패널 ----------
 let built='';
 const canAwake=id=>(S.awkTok||0)>0&&!(S.awk&&S.awk[id])&&hLv(id)>0;
-const AWK_EFF={dohyun:'파티 전원 HP +20%',mir:'파티 전원 치명타 20%',sea:'파티 공격이 다른 몬스터에도 15%',steel:'현장팀 받는 피해 -20%',luna:'10초마다 쓰러진 동료 부활',kai:'파티 보스 피해 +50%',soi:'파티 피해 50%를 마법으로',baram:'파티 공격 속도 +20%',haram:'지원팀 피해 50% 대신 받기',reg:'파티 피해 25%를 회귀피해로'};
+const AWK_EFF={dohyun:'파티 전원 HP +20%',mir:'파티 전원 치명타 20%',sea:'파티 공격이 다른 몬스터에도 15%',steel:'현장팀 받는 피해 -20%',luna:'10초마다 쓰러진 동료 부활',kai:'파티 보스 피해 +50%',soi:'파티 공격마다 마법 추가 피해 50%',baram:'파티 공격 속도 +20%',haram:'지원팀 피해 50% 대신 받기',reg:'파티 피해 25%를 회귀피해로'};
 function heroCard(h){const lv=hLv(h.id),unl=unlocked(h);
  if(!unl)return `<div class="card lock"><div class="av pic"><img src="${ART[h.spr]}" alt="${h.name}"></div><div class="info"><div class="nm">${h.name}<small>${h.job}</small></div><div class="st">${h.unlock}층에 닿으면 채용 가능</div></div></div>`;
  return `<div class="card"><div class="av pic"><img src="${ART[h.spr]}" alt="${h.name}"></div><div class="info"><div class="nm">${h.name}<small>${h.job} · <span id="lv_${h.id}"></span></small></div><div class="st" id="st_${h.id}"></div>${S.awk&&S.awk[h.id]?`<span class="awk">각성 · ${AWK_EFF[h.id]}</span>`:''}${canAwake(h.id)?`<button class="chip awkb" data-act="awake" data-id="${h.id}" id="awk_${h.id}">✨ 각성 가능 · ${AWK_EFF[h.id]}</button>`:''}</div><button class="btn buy" data-act="buy" data-id="${h.id}" id="b_${h.id}"><span id="bl_${h.id}"></span><span class="c" id="bc_${h.id}"></span><span class="d" id="bd_${h.id}"></span></button></div>`}
