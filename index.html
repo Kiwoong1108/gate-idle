@@ -443,8 +443,11 @@ function update(dt){
   if(boss.bp==='revive'&&patT>=10){patT=0;const d=mons.find(m=>m.dead&&!m.boss);if(d){d.dead=false;d.hp=d.max*.5;d.x=1.05;toast('리치가 언데드를 되살렸다!')}}
   if(bossT<=0){bossFail('보스를 시간 안에 못 잡았어요');return}}
  if(poisonT>0){poisonT-=dt;for(const h of dep){const r=rt[h.id];if(r&&!r.down){r.hp-=r.max*.02*dt;if(r.hp<=0){r.hp=0;r.down=true}}}}
- if(dep.length&&dep.every(h=>!rt[h.id]||rt[h.id].down||h.heal||h.buff)){if(isBossFloor(S.floor)&&part===3)bossFail('파티 전멸! 보스 직전 층으로 후퇴');else{phase='retreat';timer=5;toast('파티 전멸! 한 층 후퇴')}return}
+ if(dep.length&&dep.every(h=>!rt[h.id]||rt[h.id].down||h.heal||h.buff)){noteWipe();if(isBossFloor(S.floor)&&part===3)bossFail('파티 전멸! 보스 직전 층으로 후퇴');else{phase='retreat';timer=5;toast('파티 전멸! 한 층 후퇴')}return}
  if(mons.every(m=>m.dead)){phase='pause';timer=.5}}
+let wipeN=0,wipeMax=-1;
+function noteWipe(){if(SIM)return;if(S.runMax!==wipeMax){wipeMax=S.runMax;wipeN=0}wipeN++;
+ if(wipeN===3&&(S.grade||0)>0){const g=S.grade-1;setTimeout(()=>modal('박 계장','윤하 씨, 여기 몬스터들 너무 센데?\n'+GR[g]+'급 게이트 가서 예산 좀 벌어 오지.\n골드·모험가·시설은 그대로 가져가도 돼.',[['여기서 버티기'],[GR[g]+'급 1층으로','',()=>switchGate(g,1)]]),5200)}}
 function monAttack(m,dep){const order=m.bp==='backline'||m.back?['B0','B1','B2','F0','F1','F2']:['F0','F1','F2','B0','B1','B2'];let tgt=null;for(const s of order){const h=dep.find(x=>hSlot(x.id)===s);if(h&&rt[h.id]&&!rt[h.id].down){tgt=h;break}}if(!tgt)return;
  m.lunge=.22;const r=rt[tgt.id];r.hitT=.12;let d=m.atk*(tgt.dr?1-Math.min(.9,tgt.dr):1)*guardMul();const row=slotRow(hSlot(tgt.id));if(row==='F'&&awOn('steel'))d*=.8;
  const hr=rt.haram;if(row==='B'&&awOn('haram')&&hr&&!hr.down&&tgt.id!=='haram'){const s=d*.5;d-=s;hr.hp-=s;hr.hitT=.12;if(hr.hp<=0){hr.hp=0;hr.down=true}}
