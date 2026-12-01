@@ -926,7 +926,7 @@ $('panel').addEventListener('change',e=>{if(e.target.id==='vol'){blip();save()}}
 /* ===== 밸런스 시뮬 (테스트용) ===== */
 function simRun(o={}){const maxT=o.maxT||6*3600,dt=o.dt||.1,stuck=(o.stuckMin||8)*60,retry=o.retry||45,target=o.target||70;
  const keepS=S,keepRt=rt;SIM=true;S=Object.assign(fresh(),{story:1,tut:9,guide:false,seen:{_init:1}});rt={};plan=null;merchant=null;chest=null;gameT=0;startFloor();
- const first={},log=[],gradeLog=[];let lastProg=0,lastMax=0,farmT=0,buyT=0,formT=0;
+ const first={},log=[],gradeLog=[];const snap=()=>({t:Math.round(gameT),regress:S.regress,mem:S.mem,memTotal:S.memTotal,fac:{smith:facLv('smith'),armor:facLv('armor'),vault:facLv('vault')},heroes:Object.fromEntries(Object.entries(S.heroes).map(([k,v])=>[k,[v.lv,v.slot,Math.round(v.slot==='bench'?0:heroDmg(HMAP[k])/1e6)]])),downs});let downs=0,down=null;let lastProg=0,lastMax=0,farmT=0,buyT=0,formT=0;
  const power=()=>{let d=0,hp=0;for(const h of deployed()){d+=heroDmg(h);hp+=heroMaxHp(h)}for(const h of HEROES)if(hLv(h.id)&&hSlot(h.id)==='bench')d+=heroDmg(h);const lu=hLv('luna')&&hSlot('luna')!=='bench'?healPct(hLv('luna'))*4:0;return Math.max(1e-9,d)*Math.sqrt(Math.max(1,hp*(1+lu)))};
  function bestBuy(){const p0=power();let best=null,bv=0;
   for(const h of HEROES){if(!unlocked(h))continue;const lv=hLv(h.id),c=levelCost(h,lv);if(c>S.gold)continue;const old=lv;
@@ -947,11 +947,13 @@ function simRun(o={}){const maxT=o.maxT||6*3600,dt=o.dt||.1,stuck=(o.stuckMin||8
   if(gameT-formT>=20&&phase==='move'){formT=gameT;form()}
   if(S.runMax>lastMax){for(let f=lastMax+1;f<=S.runMax;f++)if(!(f in first))first[f]=Math.round(gameT);lastMax=S.runMax;lastProg=gameT}
   if(S.farm){farmT+=dt;if(farmT>=retry){farmT=0;S.farm=false;S.floor=Math.min(MAXF,S.floor+1);reviveAll(true);startFloor()}}else farmT=0;
-  if(S.gateClear&&S.grade<6){gradeLog.push({g:GR[S.grade],t:Math.round(gameT),regress:S.regress});doPromote();lastMax=S.runMax;lastProg=gameT}
+  if(down&&gameT-lastProg>stuck){const d=down;down=null;switchGate(d.g,startFloorNo());S.runMax=Math.max(d.max,S.floor-1);lastMax=S.runMax;lastProg=gameT}
+  if(S.gateClear&&S.grade<6&&!down){gradeLog.push(Object.assign({g:GR[S.grade]},snap()));doPromote();lastMax=S.runMax;lastProg=gameT}
   if((S.awkTok||0)>0){const ord=['dohyun','sea','kai','soi','mir','reg','haram','baram','steel','luna'];const id=ord.find(i=>!(S.awk&&S.awk[i])&&hLv(i));if(id){S.awk=Object.assign({},S.awk,{[id]:1});S.awkTok--;syncRt()}}
   if(S.runMax>=target&&S.grade>=(o.grade||0))break;
-  if(o.grade!=null&&S.grade>=6&&S.gateClear)break;
-  if(gameT-lastProg>stuck&&S.runMax>=30){log.push({t:Math.round(gameT),max:S.runMax,mem:memGain()});doRegress();lastMax=S.runMax;lastProg=gameT}}
+  if(o.grade!=null&&S.grade>=6&&S.gateClear&&!down){gradeLog.push(Object.assign({g:'S'},snap()));break}
+  if(!down&&gameT-lastProg>stuck&&S.runMax<30&&S.grade>0&&S.floor<=S.runMax+1){down={g:S.grade,max:S.runMax};downs++;switchGate(S.grade-1,1);S.runMax=0;lastMax=0;lastProg=gameT}
+  else if(!down&&gameT-lastProg>stuck&&S.runMax>=30){log.push({t:Math.round(gameT),max:S.runMax,mem:memGain()});doRegress();lastMax=S.runMax;lastProg=gameT}}
  const res={first,gradeLog,grade:S.grade,regress:log,end:Math.round(gameT),runMax:S.runMax,memTotal:S.memTotal,heroes:Object.fromEntries(Object.entries(S.heroes).map(([k,v])=>[k,v.lv])),fac:S.fac};
  S=keepS;rt=keepRt;SIM=false;gameT=0;startFloor();return res}
 window.__game={get S(){return S},get phase(){return phase},get part(){return part},set speed(v){speed=v},fmt,offline,forceMerchant(){merchant={wait:10,open:false}},forceChest(){chest={life:10}},restart(){rt={};startFloor()},sim:simRun};
