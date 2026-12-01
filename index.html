@@ -291,7 +291,13 @@ const rnd=Math.random;
 // ---------- 상태 ----------
 function fresh(){return {v:1,kills:{},floor:1,gold:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},mem:0,memTotal:0,runMax:0,best:0,gps:0,lastSave:Date.now(),tut:1,auto:false,regress:0,farm:false,fairy:0,done:false,popups:true,guide:true,facN:1,awake:false,awk:{},awkTok:0,grade:0,maxGrade:0,gateClear:false,lunchT:0,farmClears:0,potT:0,reports:{},seen:{},story:0,sound:true,vol:70,buyN:1}}
 let S=fresh();
-function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===1)S=Object.assign(fresh(),o)}}catch(e){}if(S.tut===0)S.tut=1;if(S.fac)delete S.fac.train;if(S.floor>1||S.runMax>1||S.regress>0){if(!S.story)S.story=1}if(S.tut<9&&(S.runMax>=5||S.regress>0))S.tut=9;if(S.awake){S.awk=Object.assign({},S.awk,{dohyun:1});S.awake=false}if(S.done)S.done=false;if(!(S.maxGrade>=S.grade))S.maxGrade=S.grade||0}
+function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===1)S=Object.assign(fresh(),o)}}catch(e){}if(S.tut===0)S.tut=1;if(S.fac)delete S.fac.train;if(S.floor>1||S.runMax>1||S.regress>0){if(!S.story)S.story=1}if(S.tut<9&&(S.runMax>=5||S.regress>0))S.tut=9;if(S.awake){S.awk=Object.assign({},S.awk,{dohyun:1});S.awake=false}if(S.done)S.done=false;if(!(S.maxGrade>=S.grade))S.maxGrade=S.grade||0;if(S.ended&&!S.exUnl)grantAwk()}
+function grantAwk(){if(S.exUnl)return false;S.exUnl=1;const need=HEROES.filter(h=>!(S.awk&&S.awk[h.id])).length-(S.awkTok||0);if(need>0)S.awkTok=(S.awkTok||0)+need;return true}
+const EX_SHARED=['awk','awkTok','seen','kills','reports','story','tut','guide','popups','sound','vol','buyN','ended','sPhase','exUnl','uiTour'];
+function toggleEx(){const cur=S,sh={};for(const k of EX_SHARED)if(k in cur)sh[k]=cur[k];const stash=Object.assign({},cur);delete stash.alt;
+ const next=cur.alt||Object.assign(fresh(),{story:1,tut:9});S=Object.assign(fresh(),next,sh,{ex:cur.ex?0:1,alt:stash});
+ rt={};mons=[];projs=[];plan=null;merchant=null;chest=null;selHero=null;syncRt();startFloor();built='';renderPanel();save();
+ toast(S.ex?'EX모드 시작! 각성만 가지고 처음부터':'일반 모드로 복귀')}
 function save(){S.lastSave=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 
@@ -361,14 +367,14 @@ function addGold(g){S.gold+=g;floorGold+=g}
 function mkMon(name,hp,atk,gold,o={}){return Object.assign({name,hp,max:hp,atk,gold,x:1.12,spd:1.3,cd:1.5,delay:0,dead:false,t:0},o)}
 function spawnPart(){mons=[];projs=[];const f=S.floor,z=zoneOf(f);const hp=monHp(f),atk=monAtk(f),g=killGold(f);
  if(isBossFloor(f)&&part===3){
-  const b=mkMon(z.boss,hp*20,atk*((S.grade||0)>=6?8:3),g*15,{boss:true,bp:z.bp,spd:.9,spr:z.bs,flip:z.bflip,bf:z.bf});mons.push(b);
+  const b=mkMon(z.boss,hp*20*(S.ex?2:1),atk*((S.grade||0)>=6?8:3),g*15,{boss:true,bp:z.bp,spd:.9,spr:z.bs,flip:z.bflip,bf:z.bf});mons.push(b);
   if(z.bp==='revive'){for(let i=0;i<2;i++)mons.push(mkMon(z.m[0],hp,atk,g,{delay:.25+i*.15,t:0}))}
   if(z.bp==='mirror'){const dp=deployed().slice().sort((a,c)=>heroDmg(c)-heroDmg(a));const n=(S.grade||0)+1;
    if(dp.length){for(let i=0;i<n;i++){const sh=dp[i%dp.length];mons.push(mkMon('복제된 '+sh.name,hp*6,atk*2,g*3,{delay:.3+i*.12,t:0,spr:sh.spr,flip:1,bf:'grayscale(1) brightness(1.3) sepia(1) hue-rotate(150deg) saturate(3) drop-shadow(0 0 4px #22d3ee)',clone:true}))}
     const grp=mons.filter(m=>m.boss||m.clone),tot=grp.reduce((s,m)=>s+m.max,0),each=tot/grp.length;for(const m of grp){m.hp=m.max=each}}}
   bossT=30+5*facLv('war');patT=0;poisonT=0;
  }else{const n=monCount(f);for(let i=0;i<n;i++){const t=i%2;let m=mkMon(z.m[t],hp*(t?.6:1),atk,g,{spd:t?1.9:1.3,delay:i*.1,t});
-   if((S.grade>=6?rnd()<.3:(i===n-1&&rnd()<.1))){m.elite=true;m.hp*=3;m.max*=3;m.gold*=3;m.atk*=2}mons.push(m)}}
+   if((S.ex?rnd()<.7:S.grade>=6?rnd()<.3:(i===n-1&&rnd()<.1))){m.elite=true;m.hp*=3;m.max*=3;m.gold*=3;m.atk*=2}mons.push(m)}}
  phase='fight';engaged=false;lunaRevT=0;}
 function alive(){return mons.filter(m=>!m.dead&&m.delay<=0)}
 function front(){let best=null;for(const m of alive())if(!best||m.x<best.x)best=m;return best}
@@ -428,7 +434,7 @@ function update(dt){
  benchT+=dt;if(benchT>=1){benchT=0;let bd=0;for(const h of HEROES)if(hLv(h.id)&&hSlot(h.id)==='bench'&&!h.heal&&!h.buff)bd+=heroDmg(h);const t=front();if(bd>0&&t&&t.x<=1)hit(t,bd,{hero:true})}
  const boss=mons.find(m=>m.boss&&!m.dead),bgAlive=mons.some(m=>(m.boss||m.clone)&&!m.dead);
  if(!boss&&bgAlive){bossT-=dt;if(bossT<=0){bossFail('보스를 시간 안에 못 잡았어요');return}}
- if(boss){bossT-=dt;patT+=dt;
+ if(boss){bossT-=dt;patT+=dt*(S.ex?3:1);
   if(boss.bp==='summon'&&patT>=15){patT=0;const f=S.floor;for(let i=0;i<3;i++)mons.push(mkMon(ZONES[0].m[0],monHp(f),monAtk(f),killGold(f),{summon:true,delay:i*.2,t:0}));toast('족장이 고블린을 불렀다!')}
   if(boss.bp==='poison'&&patT>=10){patT=0;poisonT=5;toast('독 장판!')}
   if(boss.bp==='freeze'&&patT>=8){patT=0;const c=dep.filter(h=>rt[h.id]&&!rt[h.id].down);if(c.length){const h=c[Math.floor(rnd()*c.length)];rt[h.id].frozen=2;toast(h.name+' 빙결!')}}
@@ -521,7 +527,7 @@ function draw(){if(!W)return;const z=zoneOf(S.floor),zi=ZONES.indexOf(z),bz=prev
   let mf='';if(m.boss||m.spr){k=m.spr;flip=m.flip;const im=IMG[k];const r=ok(k)?im.naturalWidth/im.naturalHeight:1;sz=hs*1.5*Math.min(1,1.3/r)}else{const t=z.mobs[m.t||0];sz=H*t.h*(m.elite?1.15:1);k=t.k;flip=t.flip||0;mf=t.f}
   const run=!m.reached&&!engaged?-Math.abs(Math.sin(performance.now()/80+x))*3:0;
   cx.fillStyle='#0006';cx.beginPath();cx.ellipse(x,gy,sz*.32,sz*.07,0,0,7);cx.fill();
-  let f=[];if(mf)f.push(mf);if(m.bf)f.push(m.bf);if(m.elite)f.push('drop-shadow(0 0 3px #facc15) drop-shadow(0 0 2px #facc15)');if(m.enraged)f.push('drop-shadow(0 0 4px #f97316)');if(m.hitT>0)f.push('brightness(2.4)');
+  let f=[];if(mf)f.push(mf);if(m.bf)f.push(m.bf);if(m.elite)f.push('drop-shadow(0 0 3px #ef4444) drop-shadow(0 0 2px #ef4444)');if(m.enraged)f.push('drop-shadow(0 0 4px #f97316)');if(m.hitT>0)f.push('brightness(2.4)');
   const w=spr(k,x,gy+run,sz,{flip,filter:f.join(' ')||'none',alpha:m.invul>0?.35:m.clone?.75:1});if(m.clone)label('복제 '+m.name.replace('복제된 ',''),x,gy+12,10);
   if(w==null){rr(x-sz*.35,gy-sz*.7,sz*.7,sz*.7,7);cx.fillStyle='#dc2626';cx.fill()}
   if(!m.boss)bar(x-16,gy-sz-6,32,m.hp/m.max,'#f87171')}
@@ -577,7 +583,7 @@ function renderPanel(){const p=$('panel');let key=tab;
  if(tab==='heroes')key+=upView+(upView==='hero'?HEROES.map(h=>unlocked(h)+':'+(hLv(h.id)>0)).join()+S.buyN+(S.memTotal>=90)+(S.awkTok||0)+JSON.stringify(S.awk||{}):FACS.map(facUnlocked).join()+S.facN);
  if(tab==='form')key+=(selHero||'')+frontSlots()+'/'+backSlots()+'|'+HEROES.map(h=>hLv(h.id)?h.id+hSlot(h.id)+curSlot(h.id):'').join();
  if(tab==='reg')key+=S.memTotal+':'+S.mem+':'+S.runMax+':'+S.regress+':'+S.grade+':'+S.maxGrade+':'+S.gateClear+':'+(S.awkTok||0);
- if(tab==='set')key+=S.popups+'|'+S.sound+'|'+S.guide;
+ if(tab==='set')key+=S.popups+'|'+S.sound+'|'+S.guide+'|'+S.ex+'|'+S.exUnl;
  if(tab==='book')key+=bookView+Object.keys(S.kills).filter(k=>S.kills[k]>0).length+'|'+HEROES.filter(h=>unlocked(h)||hLv(h.id)).length;
  if(key!==built){built=key;
   if(tab==='heroes'){const top=`<div class="row"><div class="seg big" id="upSeg"><button data-act="uv" data-v="hero" class="${upView==='hero'?'on':''}">인력</button><button data-act="uv" data-v="fac" class="${upView==='fac'?'on':''}">설비</button></div></div>`;
@@ -602,7 +608,7 @@ function renderPanel(){const p=$('panel');let key=tab;
    p.innerHTML=`<div class="row"><div class="seg"><button data-act="bv" data-v="hero">모험가</button><button data-act="bv" data-v="mon" class="on">몬스터</button></div><span class="note" style="margin:0">발견 ${sm.length+sb.length} / ${mobs.length+bosses.length}</span></div>
    <h3>일반 몬스터</h3><div class="mgrid">${mobs.map(tile).join('')}</div>
    <h3>보스</h3><div class="mgrid">${bosses.map(tile).join('')}</div>`}
-  if(tab==='set'){p.innerHTML=`<h3>설정</h3><div class="row"><button class="chip ${S.popups?'good':''}" data-act="pop">피해 숫자 표시 ${S.popups?'켜짐':'꺼짐'}</button></div>
+  if(tab==='set'){p.innerHTML=`<h3>설정</h3>${S.exUnl?`<div class="row"><button class="chip ${S.ex?'red':''}" data-act="ex" style="${S.ex?'background:#7f1d1d;color:#fecaca;border-color:#ef4444':''}">EX모드 ${S.ex?'켜짐':'꺼짐'}</button></div><div class="st" style="margin:4px 0 8px">정예 70% · 보스 체력 ×2 · 보스 패턴 3배 빠름. 켜면 각성만 가지고 처음부터, 끄면 원래 진행으로 돌아가요.</div>`:''}<div class="row"><button class="chip ${S.popups?'good':''}" data-act="pop">피해 숫자 표시 ${S.popups?'켜짐':'꺼짐'}</button></div>
    <div class="row" style="margin-top:6px"><button class="chip ${S.guide!==false?'good':''}" data-act="guide">튜토리얼·신규 업무 안내 ${S.guide!==false?'켜짐':'꺼짐'}</button></div>
    <div class="row" style="margin-top:6px"><button class="chip" data-act="prolog">프롤로그 다시 보기</button><button class="chip" data-act="tour">화면 안내 다시 보기</button></div>
    <h3>소리</h3><div class="row"><button class="chip ${S.sound?'good':''}" data-act="snd">소리 ${S.sound?'켜짐':'꺼짐'}</button></div>
@@ -642,6 +648,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
  if(a==='auto'){S.auto=!S.auto;built='';renderPanel()}
  if(a==='regress')modal('작전 초기화 결재','회귀하면 기억 +'+memGain()+'개를 받고 1일차 아침으로 돌아가요.',[['취소'],['회귀','red',doRegress]]);
  if(a==='pop'){S.popups=!S.popups;built='';renderPanel()}
+  if(a==='ex'){if(!S.exUnl)return;modal(S.ex?'EX모드 끄기':'EX모드 켜기',S.ex?'일반 모드 진행으로 돌아갈까요?\nEX모드 진행은 저장돼서 다시 켜면 이어서 해요.':'EX모드를 켤까요?\n정예몹 70% · 보스 체력 ×2 · 보스 패턴 3배 빠름\n각성만 남기고 처음부터 시작해요.\n일반 모드 진행은 저장돼서 끄면 그대로 돌아와요.',[['취소'],[S.ex?'끄기':'켜기','red',toggleEx]])}
  if(a==='copy'){const v=btoa(unescape(encodeURIComponent(JSON.stringify(S))));const fb=()=>{const ta=document.createElement('textarea');ta.value=v;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'복사했어요':'복사에 실패했어요')};try{navigator.clipboard.writeText(v).then(()=>toast('복사했어요'),fb)}catch(err){fb()}}
  if(a==='guide'){S.guide=S.guide===false;if(!S.guide)skipTut();built='';renderPanel();return}
  if(a==='tour'){startTour();return}
@@ -673,7 +680,7 @@ const startFloorNo=()=>S.memTotal>=760?30:S.memTotal>=30?10:1;
 function gateCleared(){if(S.grade<S.maxGrade){S.farm=true;S.floor=MAXF-1;save();if(!SIM)toast(GR[S.grade]+'급 게이트 수호자 처치! (이미 승급한 게이트)');startFloor();return}
  S.gateClear=true;S.farm=true;S.floor=MAXF-1;save();
  if(SIM){startFloor();return}
- if(S.grade>=6){startFloor();if(!S.ended){S.ended=1;save();storyStart(ENDING_LINES,'최종장 · 출근길',()=>modal('엔딩','끝까지 함께해 주셔서 고마워요.\n게임은 계속 이어서 할 수 있어요.',[['확인']]))}else toast('S급 게이트 수호자 처치!');return}
+ if(S.grade>=6){if(!SIM&&grantAwk())toast('EX모드 해금! 각성의 돌 지급 — 전원 각성 가능');startFloor();if(!S.ended){S.ended=1;save();storyStart(ENDING_LINES,'최종장 · 출근길',()=>modal('엔딩','끝까지 함께해 주셔서 고마워요.\n게임은 계속 이어서 할 수 있어요.',[['확인']]))}else toast('S급 게이트 수호자 처치!');return}
  modal(GR[S.grade]+'급 게이트 클리어!',`게이트 수호자를 쓰러뜨렸어요. 곧 같은 자리에 ${GR[S.grade+1]}급 게이트가 열려요.\n\n승급하면 층·골드·모험가 레벨·시설이 초기화되고 미래 기억은 절반만 남으며, 해금된 회귀 혜택은 남아요.\n등급 보상: 피해·골드 ×10 (몬스터 HP ×${GHP[S.grade]}, 공격력 ×${GATK[S.grade]}${S.grade+1>=6?', 정예 몬스터 30%':''})\n각성의 돌 1개를 받아요.`,[['나중에'],['승급','',doPromote]]);startFloor()}
 function doPromote(){if(!S.gateClear||S.grade<S.maxGrade)return;S.grade++;S.maxGrade=S.grade;S.awkTok=(S.awkTok||0)+1;S.gateClear=false;const start=startFloorNo();
  Object.assign(S,{mem:Math.floor((S.mem||0)/2),floor:start,gold:0,gps:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0,potT:0,lunchT:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();
@@ -704,7 +711,7 @@ function zoneStatus(z){const n=z.name;let s;
  else if(phase==='fight'||phase==='pause')s=`${n}에서 업무 중`;
  else s=`${n}에서 업무 중`;
  const pt=(S.potT>0?` · 물약 ${Math.floor(S.potT/60)}:${String(Math.floor(S.potT%60)).padStart(2,'0')}`:'')+(S.lunchT>0?` · 도시락 0:${String(Math.ceil(S.lunchT)).padStart(2,'0')}`:'');return s+(S.fairy>0?' · 요정의 축복':'')+pt}
-function updateTop(){mapLabel();const z=zoneOf(S.floor);$('tFloor').textContent=`${S.grade?GR[S.grade]+'급 · ':''}${S.floor}층 · ${isBossFloor(S.floor)&&part===3?'보스':'웨이브 '+Math.min(4,part+1)+'/4'}`;$('tGold').textContent=fmt(S.gold)+' G';$('tMem').textContent=S.mem?'기억 '+S.mem:'';
+function updateTop(){mapLabel();const z=zoneOf(S.floor);$('tFloor').innerHTML=`${S.ex?'<b style="color:#ef4444">EX</b> · ':''}${S.grade?GR[S.grade]+'급 · ':''}${S.floor}층 · ${isBossFloor(S.floor)&&part===3?'보스':'웨이브 '+Math.min(4,part+1)+'/4'}`;$('tGold').textContent=fmt(S.gold)+' G';$('tMem').textContent=S.mem?'기억 '+S.mem:'';
  $('zone').textContent=zoneStatus(z);$('bossBtn').style.display=S.farm?'block':'none';
  const d=$('dots');d.innerHTML=[0,1,2,3].map(i=>`<span class="dot ${isBossFloor(S.floor)&&i===3?'boss':''} ${i<part||(i===part&&phase==='fight')?'on':''}"></span>`).join('');
  const tb=$('tabs').children;tb[0].classList.toggle('dot-on',HEROES.some(h=>unlocked(h)&&S.gold>=levelCost(h,hLv(h.id))));tb[0].classList.toggle('dot-on',tb[0].classList.contains('dot-on')||FACS.some(f=>facUnlocked(f)&&!(f.max&&facLv(f.id)>=f.max)&&S.gold>=facCost(f)));tb[1].classList.remove('dot-on');tb[2].classList.toggle('dot-on',S.runMax>=30&&memGain()>0&&tab!=='reg')}
