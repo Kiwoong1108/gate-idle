@@ -91,6 +91,8 @@ button{font:inherit}
 .cell.lockc{opacity:.45;border-style:dotted}.cell.over{border-color:#fde047!important;background:#1e293b}
 .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;background:#0e142488;border:2px dashed transparent;border-radius:12px;padding:8px;min-height:96px}
 .roster.over{border-color:#fde047}
+.cell,.rc{cursor:pointer}.cell.selc,.rc.selc{border:2px solid #fde047!important;box-shadow:0 0 0 3px #fde04755,0 0 14px #fde04788;opacity:1!important;background:#1e293b}
+.cell.tgt{animation:tgtP 1s ease-in-out infinite}@keyframes tgtP{50%{border-color:#fde047aa;background:#1a2236}}.roster.tgtr{border-color:#fde04766}
 .rc{background:var(--card);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;user-select:none}
 .rc img{height:46px;image-rendering:pixelated;pointer-events:none}.rc .cn{font-size:12px;font-weight:800;pointer-events:none}.rc .tg{font-size:10px;color:var(--dim);pointer-events:none}
 .rc.on{opacity:.45}.rc.pendr .tg{color:#fbbf24}
@@ -561,7 +563,7 @@ function heroCard(h){const lv=hLv(h.id),unl=unlocked(h);
 function buyInfo(h){const lv=hLv(h.id);let n;if(!lv)n=1;else if(S.buyN==='max')n=Math.max(1,maxBuy(h,lv,S.gold));else n=S.buyN;return {n,cost:bulkCost(h,lv,n)}}
 function renderPanel(){const p=$('panel');let key=tab;
  if(tab==='heroes')key+=upView+(upView==='hero'?HEROES.map(h=>unlocked(h)+':'+(hLv(h.id)>0)).join()+S.buyN+(S.memTotal>=90)+(S.awkTok||0)+JSON.stringify(S.awk||{}):FACS.map(facUnlocked).join()+S.facN);
- if(tab==='form')key+=frontSlots()+'/'+backSlots()+'|'+HEROES.map(h=>hLv(h.id)?h.id+hSlot(h.id)+curSlot(h.id):'').join();
+ if(tab==='form')key+=(selHero||'')+frontSlots()+'/'+backSlots()+'|'+HEROES.map(h=>hLv(h.id)?h.id+hSlot(h.id)+curSlot(h.id):'').join();
  if(tab==='reg')key+=S.memTotal+':'+S.mem+':'+S.runMax+':'+S.regress+':'+S.grade+':'+S.maxGrade+':'+S.gateClear+':'+(S.awkTok||0);
  if(tab==='set')key+=S.popups+'|'+S.sound+'|'+S.guide;
  if(tab==='book')key+=bookView+Object.keys(S.kills).filter(k=>S.kills[k]>0).length+'|'+HEROES.filter(h=>unlocked(h)||hLv(h.id)).length;
@@ -570,11 +572,11 @@ function renderPanel(){const p=$('panel');let key=tab;
    if(upView==='hero')p.innerHTML=top+`<div class="row" style="margin-top:6px"><div class="seg" id="seg">${[1,10,100,'max'].map(n=>`<button data-act="n" data-n="${n}" class="${S.buyN==n?'on':''}">${n==='max'?'최대':'×'+n}</button>`).join('')}</div>${S.memTotal>=90?`<button class="chip ${S.auto?'good':''}" data-act="auto">자동 호봉 승급 ${S.auto?'켜짐':'꺼짐'}</button>`:''}</div>`+((S.awkTok||0)>0?`<div class="card" style="border:1px solid #fde04788"><div class="info"><div class="nm">✨ 각성의 돌 ${S.awkTok}개</div><div class="st">각성할 모험가 카드의 "각성 가능" 버튼을 누르세요. 채용한 모험가만 각성할 수 있어요.</div></div></div>`:'')+HEROES.map(heroCard).join('');
    else p.innerHTML=top+`<div class="row" style="margin-top:6px"><div class="seg" id="fseg">${[1,10].map(n=>`<button data-act="fn" data-n="${n}" class="${S.facN==n?'on':''}">×${n}</button>`).join('')}</div><span class="note" id="pkLine" style="margin:0;flex:1;min-width:0">박 계장님: "${pkLast}"</span></div>`+FACS.map(f=>facUnlocked(f)?`<div class="card"><div class="av fac">${f.name.slice(0,2)}</div><div class="info"><div class="nm">${f.name}<small id="fl_${f.id}"></small></div><div class="st">${f.eff}${f.max?` (최대 ${f.max}레벨)`:''}</div></div><button class="btn buy" data-act="fac" data-id="${f.id}" id="fb_${f.id}"><span id="fbl_${f.id}">증설</span><span class="c" id="fc_${f.id}"></span></button></div>`:`<div class="card lock"><div class="av fac">?</div><div class="info"><div class="nm">${f.name}</div><div class="st">${f.unlock}층에 닿으면 열림</div></div></div>`).join('')}
   if(tab==='form'){const fs=frontSlots();const occ={};for(const h of HEROES)if(hLv(h.id)){const s=curSlot(h.id);if(s&&s!=='bench')occ[s]=h}
-   const cell=s=>{const h=occ[s];if(!h)return `<div class="cell" data-slot="${s}">${SLOT_NAME[s]}</div>`;const pend=hSlot(h.id)!==s;return `<div class="cell fill ${slotRow(s)===h.row||h.row==='A'?'match':''} ${pend?'pend':''}" data-slot="${s}" data-drag="${h.id}">${pend?'<span class="pt">예약</span>':''}<img src="${ART[h.spr]}" alt=""><span class="cn">${h.name}</span></div>`};
+   const cell=s=>{const h=occ[s];if(!h)return `<div class="cell ${selHero?'tgt':''}" data-slot="${s}">${SLOT_NAME[s]}</div>`;const pend=hSlot(h.id)!==s;return `<div class="cell fill ${slotRow(s)===h.row||h.row==='A'?'match':''} ${pend?'pend':''} ${selHero===h.id?'selc':''} ${selHero&&selHero!==h.id?'tgt':''}" data-slot="${s}" data-drag="${h.id}">${pend?'<span class="pt">예약</span>':''}<img src="${ART[h.spr]}" alt=""><span class="cn">${h.name}</span></div>`};
    const lockc=`<div class="cell lockc">🔒<br>기억 200</div>`;
-   p.innerHTML=`<h3>인사 발령</h3><p class="note">아래 모험가를 끌어다 칸에 놓아요. 칸끼리 끌면 자리를 바꾸고, 아래로 끌어내리면 대기 발령돼요. 전투 중에 바꾸면 다음 이동 때 적용돼요.</p>
+   p.innerHTML=`<h3>인사 발령</h3><p class="note">${selHero?`<b style="color:#fde047">${HMAP[selHero].name}</b> 선택됨 · 옮길 칸을 누르세요. 아래 인력 목록 빈 곳을 누르면 대기 발령, 다시 누르면 취소예요.`:'인력(칸 또는 아래 목록)을 누른 다음, 옮길 칸을 누르세요. 다른 인력이 있는 칸을 누르면 자리를 서로 바꿔요. 전투 중에 바꾸면 다음 이동 때 적용돼요.'}</p>
    <div class="board" id="board"><div class="brow"><span class="rl">현장팀</span>${SLOTS_F.map((s,i)=>i<fs?cell(s):lockc).join('')}</div><div class="brow"><span class="rl">지원팀</span>${SLOTS_B.map((s,i)=>i<backSlots()?cell(s):`<div class="cell lockc">🔒<br>기억 620</div>`).join('')}</div></div>
-   <h3>인력</h3><div class="roster" id="roster">`+HEROES.filter(h=>hLv(h.id)).map(h=>{const s=curSlot(h.id),pend=s!==hSlot(h.id);return `<div class="rc ${s&&s!=='bench'?'on':''} ${pend?'pendr':''}" data-drag="${h.id}"><img src="${ART[h.spr]}" alt=""><span class="cn">${h.name}</span><span class="tg">${s&&s!=='bench'?SLOT_NAME[s]:'대기 발령'}${pend?' (예약)':''} · ${h.row==='F'?'현장형':h.row==='B'?'지원형':'어디서나'}</span></div>`}).join('')+`</div><p class="note">초록 테두리는 원래 자리예요. 원래 자리에 서면 현장팀은 HP +5%, 지원팀은 피해 +5%.</p>`}
+   <h3>인력</h3><div class="roster ${selHero?'tgtr':''}" id="roster">`+HEROES.filter(h=>hLv(h.id)).map(h=>{const s=curSlot(h.id),pend=s!==hSlot(h.id);return `<div class="rc ${s&&s!=='bench'?'on':''} ${pend?'pendr':''} ${selHero===h.id?'selc':''}" data-drag="${h.id}"><img src="${ART[h.spr]}" alt=""><span class="cn">${h.name}</span><span class="tg">${s&&s!=='bench'?SLOT_NAME[s]:'대기 발령'}${pend?' (예약)':''} · ${h.row==='F'?'현장형':h.row==='B'?'지원형':'어디서나'}</span></div>`}).join('')+`</div><p class="note">초록 테두리는 원래 자리예요. 원래 자리에 서면 현장팀은 HP +5%, 지원팀은 피해 +5%.</p>`}
   if(tab==='reg'){const g=memGain();p.innerHTML=`<h3>회귀</h3><div class="card"><div class="info"><div class="st">보유한 미래 기억</div><div class="big">${S.mem}</div><div class="st">피해·골드·HP +${S.mem*10}% · 누적 ${S.memTotal} · 회귀 ${S.regress}번</div></div></div>
    <div class="card"><div class="info"><div class="nm">작전 초기화 결재</div><div class="st">${S.runMax>=30?`지금 회귀하면 기억 +${g} (이번 최고 ${S.runMax}층)`:`최고 30층 이상이어야 회귀할 수 있어요 (이번 최고 ${S.runMax}층)`}</div><div class="st">층·골드·모험가 레벨·시설이 초기화돼요.</div></div><button class="btn ${S.runMax>=30?'red':''}" data-act="regress" ${S.runMax>=30?'':'disabled'}>회귀</button></div>
    <h3>관할 게이트 변경</h3><p class="note">열린 게이트 중에서 골라 들어갈 수 있어요. 골드·모험가 레벨·시설·미래 기억은 그대로이고, 층만 처음으로 돌아가요. 승급은 가장 높은 게이트에서만 할 수 있어요.</p><div class="seg" id="gateSeg" style="flex-wrap:wrap">${GR.slice(0,S.maxGrade+1).map((n,i)=>`<button data-act="gate" data-n="${i}" class="${S.grade===i?'on':''}">${n}급</button>`).join('')}</div>
@@ -647,14 +649,13 @@ function assignSlot(id,to){if(!plan)plan=Object.fromEntries(Object.entries(S.her
  if(to!=='bench'){const other=Object.keys(plan).find(k=>k!==id&&plan[k]===to);if(other)plan[other]=from||'bench'}
  plan[id]=to;if(!Object.values(plan).some(s=>s&&s!=='bench')){plan[id]=from;toast('한 명은 배치되어 있어야 해요');return}
  if(phase==='move')applyPlan();else if(Object.entries(plan).every(([k,v])=>S.heroes[k]&&S.heroes[k].slot===v))plan=null;built='';renderPanel()}
-let drag=null;
-$('panel').addEventListener('pointerdown',e=>{const d=e.target.closest('[data-drag]');if(!d||tab!=='form')return;e.preventDefault();
- drag={id:d.dataset.drag,x0:e.clientX,y0:e.clientY,moved:false};const g=$('ghost');g.querySelector('img').src=ART[HMAP[drag.id].spr];});
-window.addEventListener('pointermove',e=>{if(!drag)return;const g=$('ghost');if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;drag.moved=true;g.style.display='flex';g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
- document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));const el=document.elementFromPoint(e.clientX,e.clientY);const tg=el&&(el.closest('.cell[data-slot]')||el.closest('#roster'));if(tg)tg.classList.add('over')});
-window.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;$('ghost').style.display='none';document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(!d.moved)return;
- const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;const c=el.closest('.cell[data-slot]');if(c){assignSlot(d.id,c.dataset.slot);return}if(el.closest('#roster'))assignSlot(d.id,'bench')});
-window.addEventListener('pointercancel',()=>{drag=null;$('ghost').style.display='none'});
+let selHero=null;
+$('panel').addEventListener('click',e=>{if(tab!=='form')return;const c=e.target.closest('.cell[data-slot]'),h=e.target.closest('[data-drag]'),ro=e.target.closest('#roster');
+ if(!selHero){if(h){selHero=h.dataset.drag;built='';renderPanel()}return}
+ if(c){const id=selHero;selHero=null;if(c.dataset.drag===id){built='';renderPanel();return}assignSlot(id,c.dataset.slot);built='';renderPanel();return}
+ if(h&&h.classList.contains('rc')){if(h.dataset.drag===selHero)selHero=null;else selHero=h.dataset.drag;built='';renderPanel();return}
+ if(ro){const id=selHero;selHero=null;assignSlot(id,'bench');built='';renderPanel();return}
+ selHero=null;built='';renderPanel()});
 function applyPlan(){if(!plan)return;for(const k in plan)if(S.heroes[k])S.heroes[k].slot=plan[k];plan=null;syncRt();updatePanel()}
 const startFloorNo=()=>S.memTotal>=760?30:S.memTotal>=30?10:1;
 function gateCleared(){if(S.grade<S.maxGrade){S.farm=true;S.floor=MAXF-1;save();if(!SIM)toast(GR[S.grade]+'급 게이트 수호자 처치! (이미 승급한 게이트)');startFloor();return}
@@ -792,7 +793,7 @@ const heroIntro=(id,txt)=>({id:'h_'+id,cond:()=>unlocked(HMAP[id])&&!hLv(id),tit
 const INTROS=[
  {id:'h_mir',early:true,cond:()=>S.regress===0&&!S.maxGrade&&!hLv('mir')&&S.gold>=levelCost(HMAP.mir,0),title:'미르 채용 가능',steps:[tabStep('heroes','새 인력이 왔어요. 재무팀 탭을 눌러요'),viewStep('hero','인력 버튼을 눌러요'),{sel:'#b_mir',text:'궁수 미르를 채용할 수 있어요. 지원팀에서 활을 쏘고, 가끔 치명타(피해 ×3)가 터져요. 이렇게 인력을 늘려 가며 파티를 키워요.'}]},
  {id:'fac',cond:()=>S.gold>=100&&S.tut===9,title:'길드 시설',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('fac','골드로 길드 시설을 지을 수 있어요. 설비 버튼을 눌러요'),{sel:'#fb_smith',text:'대장간은 파티 피해를, 방어구 공방은 파티 HP를 올려요. 레벨을 올릴수록 계속 강해져요.'}]},
- {id:'form',cond:()=>Object.keys(S.heroes).length>=2,title:'배치',steps:[tabStep('form','인사팀 탭에서 모험가 자리를 정할 수 있어요. 인사팀 탭을 눌러요'),{sel:'#board',text:'아래 모험가를 끌어다 현장팀·지원팀 칸에 놓아요. 전투 중에 바꾸면 다음 이동 때 적용돼요.'}]},
+ {id:'form',cond:()=>Object.keys(S.heroes).length>=2,title:'배치',steps:[tabStep('form','인사팀 탭에서 모험가 자리를 정할 수 있어요. 인사팀 탭을 눌러요'),{sel:'#board',text:'인력을 누른 다음 옮길 칸을 누르면 배치돼요. 다른 인력이 있는 칸을 누르면 자리를 서로 바꿔요. 전투 중에 바꾸면 다음 이동 때 적용돼요.'}]},
  {id:'buyN',cond:()=>hLv('dohyun')>=10,title:'한 번에 호봉 올리기',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('hero','인력 버튼을 눌러요'),{sel:'#seg',text:'×10, ×100, 최대를 고르면 한 번에 여러 레벨을 올려요.'}]},
  {id:'vault',cond:()=>facUnlocked(FACS.find(f=>f.id==='vault')),title:'금고 해금',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('fac','새 시설이 열렸어요. 설비 버튼을 눌러요'),{sel:'#fb_vault',text:'금고는 몬스터를 잡을 때 받는 골드를 레벨당 10%씩 늘려 줘요.'}]},
  {id:'cart',cond:()=>facUnlocked(FACS.find(f=>f.id==='cart')),title:'마차 해금',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('fac','새 시설이 열렸어요. 설비 버튼을 눌러요'),{sel:'#fb_cart',text:'마차는 웨이브 사이 이동 시간을 줄여 줘요. 최대 5레벨이에요.'}]},
@@ -808,7 +809,7 @@ const UI_TOUR={id:'uitour',title:'화면 안내',tour:true,steps:[
  {sel:'[data-tab="heroes"]',text:'재무팀이에요. 골드로 인력을 채용하고 호봉을 올려요.'},
  {sel:'#upSeg',noClick:1,text:'인력은 모험가, 설비는 파티 전체를 강하게 해 주는 시설이에요. 버튼으로 화면을 바꿔요.'},
  {sel:'#seg',noClick:1,text:'호봉을 한 번에 몇씩 올릴지 골라요. 최대는 가진 골드로 올릴 수 있는 만큼이에요.'},
- {sel:'[data-tab="form"]',text:'인사팀이에요. 인력을 현장팀·지원팀 칸에 끌어다 놓아요. 몬스터는 현장팀부터 때려요.'},
+ {sel:'[data-tab="form"]',text:'인사팀이에요. 인력을 누르고 옮길 칸을 눌러 현장팀·지원팀에 배치해요. 몬스터는 현장팀부터 때려요.'},
  {sel:'[data-tab="reg"]',text:'결재예요. 막히면 회귀(작전 초기화)를 올려 미래 기억을 받고 더 강해져요. 100층을 깨면 관할 등급을 올릴 수 있어요.'},
  {sel:'[data-tab="book"]',text:'기록팀이에요. 만난 인력과 몬스터, 보스 처치 보고서를 볼 수 있어요.'},
  {sel:'[data-tab="set"]',text:'설정이에요. 소리, 피해 숫자, 안내 켜기·끄기, 세이브 백업이 있어요.'},
