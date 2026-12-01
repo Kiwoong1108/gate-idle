@@ -382,7 +382,7 @@ function addGold(g){S.gold+=g;floorGold+=g}
 function mkMon(name,hp,atk,gold,o={}){return Object.assign({name,hp,max:hp,atk,gold,x:1.12,spd:1.3,cd:1.5,delay:0,dead:false,t:0},o)}
 function spawnPart(){mons=[];projs=[];const f=S.floor,z=zoneOf(f);const hp=monHp(f),atk=monAtk(f),g=killGold(f);
  if(isBossFloor(f)&&part===3){
-  const b=mkMon(z.boss,hp*20*(S.ex?2:1),atk*((S.grade||0)>=6?8:3),g*15,{boss:true,bp:z.bp,spd:.9,spr:z.bs,flip:z.bflip,bf:z.bf});mons.push(b);
+  const b=mkMon(z.boss,hp*20*(S.ex?3:1),atk*((S.grade||0)>=6?8:3),g*15,{boss:true,bp:z.bp,spd:.9,spr:z.bs,flip:z.bflip,bf:z.bf});mons.push(b);
   if(z.bp==='revive'){for(let i=0;i<2;i++)mons.push(mkMon(z.m[0],hp,atk,g,{delay:.25+i*.15,t:0}))}
   if(z.bp==='mirror'){const dp=deployed().slice().sort((a,c)=>heroDmg(c)-heroDmg(a));const n=(S.grade||0)+1;
    if(dp.length){for(let i=0;i<n;i++){const sh=dp[i%dp.length];mons.push(mkMon('복제된 '+sh.name,hp*6,atk*2,g*3,{delay:.3+i*.12,t:0,spr:sh.spr,flip:1,bf:'grayscale(1) brightness(1.3) sepia(1) hue-rotate(150deg) saturate(3) drop-shadow(0 0 4px #22d3ee)',clone:true}))}
