@@ -664,12 +664,12 @@ function gateCleared(){if(S.grade<S.maxGrade){S.farm=true;S.floor=MAXF-1;save();
  if(S.grade>=6){modal('S급 게이트 클리어!','모든 게이트를 닫았어요.\n엔딩은 아직 준비 중이에요.',[['확인']]);startFloor();return}
  modal(GR[S.grade]+'급 게이트 클리어!',`게이트 수호자를 쓰러뜨렸어요. 곧 같은 자리에 ${GR[S.grade+1]}급 게이트가 열려요.\n\n승급하면 층·골드·모험가 레벨·시설·미래 기억이 초기화되고, 해금된 회귀 혜택은 남아요.\n등급 보상: 피해·골드 ×10 (몬스터 HP ×30, 공격력 ×2)\n각성의 돌 1개를 받아요.`,[['나중에'],['승급','',doPromote]]);startFloor()}
 function doPromote(){if(!S.gateClear||S.grade<S.maxGrade)return;S.grade++;S.maxGrade=S.grade;S.awkTok=(S.awkTok||0)+1;S.gateClear=false;const start=startFloorNo();
- Object.assign(S,{mem:0,floor:start,gold:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0,potT:0,lunchT:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();
+ Object.assign(S,{mem:0,floor:start,gold:0,gps:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0,potT:0,lunchT:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();
  if(!SIM)toast(GR[S.grade]+'급 게이트 진입! 각성의 돌 +1')}
 function switchGate(g,st){if(g<0||g>S.maxGrade||g===S.grade)return;S.grade=g;S.gateClear=false;const start=st||startFloorNo();
- Object.assign(S,{floor:start,farm:false,fairy:0});rt={};mons=[];projs=[];merchant=null;chest=null;syncRt();save();startFloor();built='';renderPanel();if(!SIM)toast(GR[g]+'급 게이트로 이동! '+start+'층부터')}
+ Object.assign(S,{floor:start,farm:false,fairy:0,gps:0});rt={};mons=[];projs=[];merchant=null;chest=null;syncRt();save();startFloor();built='';renderPanel();if(!SIM)toast(GR[g]+'급 게이트로 이동! '+start+'층부터')}
 function doRegress(){const g=memGain();S.mem+=g;S.memTotal+=g;S.regress++;const start=startFloorNo();
- Object.assign(S,{floor:start,gold:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();toast('회귀! 기억 +'+g);if(!SIM)storyStart(regressLines(),'회귀 '+S.regress+'회차 · 1일차 아침')}
+ Object.assign(S,{floor:start,gold:0,gps:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();toast('회귀! 기억 +'+g);if(!SIM)storyStart(regressLines(),'회귀 '+S.regress+'회차 · 1일차 아침')}
 function clearEff(){const f=S.floor,dep=deployed(),n=monCount(f),mh=monHp(f),ma=monAtk(f);let D=0,hp=0;
  for(const h of dep){hp+=heroMaxHp(h);if(h.heal||h.buff)continue;let d=heroDmg(h);const cc=(h.crit?.1:0)+(awOn('mir')?.2:0);d*=1+2*cc;if(h.aoe)d*=1+.5*(n-1)/2;if(h.spirit)d*=1+.2*(n-1)/2;D+=d}
  for(const h of HEROES)if(hLv(h.id)&&hSlot(h.id)==='bench'&&!h.heal&&!h.buff)D+=heroDmg(h);D/=cdBase();
