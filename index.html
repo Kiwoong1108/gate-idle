@@ -260,7 +260,7 @@ const FACS=[
  {id:'inn',name:'여관',cost:1000,unlock:15,max:15,eff:'오프라인 보상 효율 +5%p (레벨당, 기본 25%)'},
  {id:'map',name:'지도 제작소',cost:2000,unlock:20,max:20,eff:'길 이벤트 확률 +1%p (레벨당, 기본 10%)'},
  {id:'war',name:'작전실',cost:5e4,unlock:30,max:6,eff:'보스 제한 시간 +5초 (레벨당, 기본 30초)'}];
-const PERKS=[{need:30,name:'회귀 직후 10층부터 시작'},{need:90,name:'자동 호봉 승급'},{need:200,name:'편성 슬롯 +1 (현장팀 3칸)'},{need:340,name:'오프라인 최대 8시간 → 12시간'},{need:480,name:'보스 자동 재도전'},{need:620,name:'편성 슬롯 +1 (지원팀 3칸)'},{need:760,name:'회귀 직후 30층부터 시작'}];
+const PERKS=[{need:30,name:'회귀 직후 10층부터 시작'},{need:90,name:'자동 호봉 승급 (배치된 인력 중 지금 층을 가장 빨리 깨게 해 주는 인력부터)'},{need:200,name:'편성 슬롯 +1 (현장팀 3칸)'},{need:340,name:'오프라인 최대 8시간 → 12시간'},{need:480,name:'보스 자동 재도전'},{need:620,name:'편성 슬롯 +1 (지원팀 3칸)'},{need:760,name:'회귀 직후 30층부터 시작'}];
 const MS=[10,25,50,100,150,200];
 const PAT={summon:'15초마다 졸개 고블린 3마리를 부른다. 족장을 잡으면 졸개도 사라진다.',dive:'HP 30%가 되면 2초 동안 물속으로 잠수해 무적이 된다.',poison:'10초마다 독 장판을 깔아 5초 동안 파티 HP를 초당 2%씩 깎는다.',armor:'물리 피해를 50% 덜 받는다. 마법(세아)과 탭 피해는 그대로.',freeze:'8초마다 무작위 모험가 1명을 2초 동안 얼린다.',enrage:'HP 30% 이하에서 분노해 공격력이 2배가 된다.',revive:'해골 병사 2마리와 함께 나오고, 10초마다 쓰러진 졸개를 HP 50%로 되살린다.',mirror:'가장 강한 모험가를 복제해 함께 싸운다. 게이트 등급이 오를 때마다 다음으로 강한 모험가를 한 명씩 더 복제한다(F급 1명, E급 2명 …). 보스와 복제본은 전체 HP를 똑같이 나눠 가진다.',backline:'현장팀을 건너뛰고 지원팀 모험가를 먼저 공격한다.',chaos:'3단계로 싸운다. 10초마다 지금까지 나온 보스 패턴 중 하나를 무작위로 쓴다.'};
 const starsOf=(n,b)=>{const t=b?[1,10,50]:[10,100,1000];return t.filter(x=>n>=x).length};
@@ -669,9 +669,17 @@ function switchGate(g,st){if(g<0||g>S.maxGrade||g===S.grade)return;S.grade=g;S.g
  Object.assign(S,{floor:start,farm:false,fairy:0});rt={};mons=[];projs=[];merchant=null;chest=null;syncRt();save();startFloor();built='';renderPanel();if(!SIM)toast(GR[g]+'급 게이트로 이동! '+start+'층부터')}
 function doRegress(){const g=memGain();S.mem+=g;S.memTotal+=g;S.regress++;const start=startFloorNo();
  Object.assign(S,{floor:start,gold:0,heroes:{dohyun:{lv:1,slot:'F0'}},fac:{},runMax:start-1,farm:false,fairy:0});rt={};plan=null;merchant=null;save();startFloor();built='';renderPanel();toast('회귀! 기억 +'+g);if(!SIM)storyStart(regressLines(),'회귀 '+S.regress+'회차 · 1일차 아침')}
-function autoLevel(){if(!S.auto||S.memTotal<90)return;for(let k=0;k<20;k++){let best=null,bv=0;const cur=partyDps()||1;
- for(const h of HEROES){if(!unlocked(h)||h.heal)continue;const lv=hLv(h.id),c=levelCost(h,lv);if(c>S.gold)continue;const gain=(baseDps(h,lv+1)-baseDps(h,lv))*(lv?1:2)/c;if(gain>bv){bv=gain;best=h}}
- if(!best)break;const lv=hLv(best.id);S.gold-=levelCost(best,lv);if(!lv){S.heroes[best.id]={lv:1,slot:autoSlot(best)};hireTalk(best.id)}else S.heroes[best.id].lv++}}
+function clearEff(){const f=S.floor,dep=deployed(),n=monCount(f),mh=monHp(f),ma=monAtk(f);let D=0,hp=0;
+ for(const h of dep){hp+=heroMaxHp(h);if(h.heal||h.buff)continue;let d=heroDmg(h);const cc=(h.crit?.1:0)+(awOn('mir')?.2:0);d*=1+2*cc;if(h.aoe)d*=1+.5*(n-1)/2;if(h.spirit)d*=1+.2*(n-1)/2;D+=d}
+ for(const h of HEROES)if(hLv(h.id)&&hSlot(h.id)==='bench'&&!h.heal&&!h.buff)D+=heroDmg(h);D/=cdBase();
+ const boss=isBossFloor(f)&&(S.farm||part===3),need=boss?mh*20:mh*n;
+ const inc=(boss?ma*3:ma*n)/1.5*guardMul()*(hLv('steel')&&hSlot('steel')&&hSlot('steel')!=='bench'?.85:1);
+ const heal=hLv('luna')&&hSlot('luna')&&hSlot('luna')!=='bench'?healPct(hLv('luna'))*hp:0;
+ const surv=hp/Math.max(inc*.05,inc-heal),tClear=need/Math.max(1e-9,D);let e=1/tClear;
+ if(surv<tClear*1.5)e*=surv/(tClear*1.5);if(boss){const lim=30+5*facLv('war');if(tClear>lim)e*=lim/tClear}return e}
+function autoLevel(){if(!S.auto||S.memTotal<90)return;for(let k=0;k<20;k++){let best=null,bv=0;const e0=clearEff();
+ for(const h of deployed()){const lv=hLv(h.id),c=levelCost(h,lv);if(c>S.gold)continue;S.heroes[h.id].lv++;const g=(clearEff()-e0)/c;S.heroes[h.id].lv--;if(g>bv){bv=g;best=h}}
+ if(!best)break;S.gold-=levelCost(best,hLv(best.id));S.heroes[best.id].lv++;syncRt()}}
 
 // ---------- 공통 UI ----------
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -790,7 +798,7 @@ const INTROS=[
  {id:'cart',cond:()=>facUnlocked(FACS.find(f=>f.id==='cart')),title:'마차 해금',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('fac','새 시설이 열렸어요. 설비 버튼을 눌러요'),{sel:'#fb_cart',text:'마차는 웨이브 사이 이동 시간을 줄여 줘요. 최대 5레벨이에요.'}]},
  {id:'reg',cond:()=>S.runMax>=30,title:'회귀 가능',steps:[tabStep('reg','30층을 넘었어요. 결재 탭을 눌러요'),{sel:'[data-act="regress"]',text:'막히면 작전 초기화 결재를 올려요. 처음으로 돌아가는 대신 미래 기억을 얻고, 기억이 쌓이면 특성이 풀려요.'}]},
  {id:'awake',cond:()=>(S.awkTok||0)>0,title:'각성',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('hero','인력 버튼을 눌러요'),{sel:'#awk_dohyun',text:'게이트를 승급해 각성의 돌을 받았어요. 모험가 1명을 골라 각성하면 배치돼 있는 동안 팀 전체에 도움이 되는 효과가 생기고, 회귀·승급해도 유지돼요.'}]},
- {id:'auto',cond:()=>S.memTotal>=90,title:'자동 호봉 승급 해금',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('hero','인력 버튼을 눌러요'),{sel:'[data-act="auto"]',text:'켜 두면 가장 효율 좋은 모험가를 알아서 호봉을 올려요.'}]}];
+ {id:'auto',cond:()=>S.memTotal>=90,title:'자동 호봉 승급 해금',steps:[tabStep('heroes','재무팀 탭을 눌러요'),viewStep('hero','인력 버튼을 눌러요'),{sel:'[data-act="auto"]',text:'켜 두면 배치된 인력 중에서 지금 층을 가장 빨리 깨게 해 주는 인력의 호봉부터 알아서 올려요.'}]}];
 const UI_TOUR={id:'uitour',title:'화면 안내',tour:true,steps:[
  {sel:'#tFloor',noClick:1,text:'지금 층과 웨이브예요. 한 층은 웨이브 4개이고, 10층마다 마지막 웨이브에 보스가 나와요.'},
  {sel:'#tGold',noClick:1,text:'보유 골드예요. 몬스터를 잡으면 들어오고, 인력 채용·호봉·설비 증설에 써요. 회귀하면 미래 기억 개수가 이 옆에 표시돼요.'},
