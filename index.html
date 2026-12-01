@@ -382,7 +382,7 @@ function hit(m,dmg,o={}){if(!m||m.dead)return;if(m.invul>0){popup(m,'무적','#a
  m.hp-=dmg+regD+soiX;m.hitT=.12;if(S.popups){if(dmg>0)popup(m,fmt(dmg),o.crit?'#fde047':o.spirit?'#5eead4':o.tap?'#fff':o.mag?'#c4b5fd':'#e2e8f0',o.crit);if(regD>0)popup(m,fmt(regD),'#a855f7',true);if(soiX>0)popup(m,fmt(soiX),'#c4b5fd')}
  if(m.boss&&m.bp==='dive'&&!m.dived&&m.hp<=m.max*.3&&m.hp>0){m.dived=true;m.invul=2;toast('악어왕이 물속으로 잠수!')}
  if(m.boss&&m.bp==='enrage'&&!m.enraged&&m.hp<=m.max*.3&&m.hp>0){m.enraged=true;m.atk*=2;toast('화염 거인이 분노했다!')}
- if(m.hp<=0&&m.boss&&(S.grade||0)>=6&&S.floor===MAXF&&!m.phase){m.phase=2;m.max*=1.5;m.hp=m.max;m.atk*=2;m.spr='gg_p2';m.invul=1.5;m.enraged=true;bossT=30+5*facLv('war');patT=0;
+ if(m.hp<=0&&m.boss&&(S.grade||0)>=6&&S.floor===MAXF&&!m.phase){m.phase=2;m.max*=1.5;m.hp=m.max;m.atk*=2;m.spr='gg_p2';m.flip=m.flip?0:1;m.invul=1.5;m.enraged=true;bossT=30+5*facLv('war');patT=0;
   if(!SIM&&!S.sPhase){S.sPhase=1;save();storyStart(PHASE2_LINES,'최종장 · 게이트 수호자')}else if(!SIM)toast('2페이즈! 게이트 수호자의 갑옷이 깨졌다');return}
  if(m.hp<=0){m.dead=true;if(!m.clone&&!m.summon2){const zi=ZONES.indexOf(zoneOf(S.floor)),key=m.boss?'z'+zi+'b':'z'+zi+'m'+(m.t||0);S.kills[key]=(S.kills[key]||0)+1}m.deadAt=performance.now();addGold(m.gold);if(S.popups)popup(m,'+'+fmt(m.gold)+' G','#fbbf24');
   if(m.boss){for(const x of mons)if(!x.dead&&x.summon){x.dead=true}if(S.kills['z'+ZONES.indexOf(zoneOf(S.floor))+'b']===1)bossFirstKill(ZONES.indexOf(zoneOf(S.floor)),m.gold)}}}
