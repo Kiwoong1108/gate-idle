@@ -348,7 +348,7 @@ function startMove(t){phase='move';if(plan)applyPlan();timer=S.fairy>0?0:t*moveM
 function roadEvent(){const r=rnd();if(r<.5){chest={life:10};}else if(r<.65){if(!SIM)merchant={wait:10,open:false}}else if(r<.75){for(const id in rt){const x=rt[id];if(!x.down)x.hp=Math.max(1,x.hp*.7)}toast('함정! 도현이 먼저 밟았다. 파티 HP -30%')}else if(r<.85){S.fairy=3;toast('요정의 축복! 3층 동안 이동 시간 0')}
  else if(r<.95){const own=HEROES.filter(h=>hLv(h.id));const bench=own.filter(h=>hSlot(h.id)==='bench');const h=pick(bench.length?bench:own);S.heroes[h.id].lv++;syncRt();toast('길 잃은 '+h.name+' 합류! Lv +1')}
  else{S.lunchT=60;toast('"담당자가 도시락을 보냈습니다" 1분간 골드 ×3')}}
-function potPrice(){return Math.max(S.gps,killGold(S.floor)/4)*120}
+function potPrice(){return Math.max(S.gps,killGold(S.floor)/4)*12}
 function openMerchant(){if(!merchant)return;merchant.open=true;const p=potPrice(),ok=S.gold>=p;
  modal('떠돌이 상인',`순자 사장님: "${pick(['게이트 앞 편의점에서 왔어~ 강화 물약 하나 사 가.','오늘만 이 가격이야. 진짜야.','윤하 씨 또 야근이야? 물약 하나 줄까?'])}"\n\n${fmt(p)} G를 내면 10분 동안 파티 피해 ×2 (게임 시간 기준)${S.potT>0?'\n지금 남은 효과에 10분이 더해져요.':''}`,ok?[['지나가기','',closeMerchant],['사기','',buyPotion]]:[['돈이 모자라요','',closeMerchant]])}
 function buyPotion(){const p=potPrice();if(S.gold<p){closeMerchant();return}S.gold-=p;S.potT=(S.potT||0)+600;merchant=null;toast('강화 물약! 10분 동안 피해 ×2');save()}
